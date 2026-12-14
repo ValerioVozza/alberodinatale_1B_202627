@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Albero di Natale 3D – Le nostre sedi</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #050b1a; font-family: Georgia, 'Times New Roman', serif; }
+  canvas#scena { display: block; }
+  #titolo {
+    position: fixed; top: 18px; width: 100%; text-align: center; pointer-events: none;
+    color: #ffe9a8; text-shadow: 0 0 12px rgba(255, 200, 80, .7);
+  }
+  #titolo h1 { margin: 0; font-size: clamp(24px, 4vw, 44px); letter-spacing: 2px; font-weight: normal; }
+  #titolo p { margin: 4px 0 0; font-size: clamp(13px, 1.6vw, 17px); color: rgba(255,233,168,.75); letter-spacing: 1px; }
+
+  #sedi {
+    position: fixed; bottom: 62px; left: 0; right: 0; display: flex; gap: 6px; padding: 0 12px;
+    overflow-x: auto; justify-content: center; flex-wrap: wrap;
+  }
+  #sedi button { font-size: 13px; padding: 5px 11px; }
+  #controlli { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+  button {
+    background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.25);
+    padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-family: inherit;
+    backdrop-filter: blur(4px); white-space: nowrap;
+  }
+  button:hover, button.attivo { background: rgba(243,207,107,.25); border-color: #f3cf6b; }
+
+  #pannello {
+    position: fixed; top: 50%; right: 24px; transform: translateY(-50%);
+    width: 300px; padding: 26px 24px 22px; box-sizing: border-box;
+    background: rgba(10, 18, 40, .88); border: 1px solid rgba(243,207,107,.5); border-radius: 18px;
+    color: #fff; text-align: center; backdrop-filter: blur(8px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), 0 0 30px rgba(243,207,107,.15);
+    transition: opacity .35s, transform .35s;
+  }
+  #pannello.nascosto { opacity: 0; pointer-events: none; transform: translateY(-50%) translateX(30px); }
+  #pannello canvas { width: 130px; height: 130px; }
+  #pannello h2 { margin: 6px 0 2px; font-size: 30px; color: #f3cf6b; font-weight: normal; letter-spacing: 1px; }
+  #pannello .simbolo { font-size: 13px; color: rgba(255,255,255,.55); font-style: italic; margin-bottom: 16px; }
+  #pannello .riga { text-align: left; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.12); }
+  #pannello .etichetta { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #f3cf6b; margin-bottom: 3px; }
+  #pannello .valore { font-size: 16px; line-height: 1.35; }
+  #pannello .vuoto { color: rgba(255,255,255,.4); font-style: italic; }
+  #pannello a { color: #fff; }
+  #mappa { display: inline-block; margin-top: 12px; font-size: 14px; color: #f3cf6b !important; }
+  #chiudi { position: absolute; top: 10px; right: 10px; padding: 2px 10px; font-size: 18px; border-radius: 50%; }
+
+  #lettore {
+    position: fixed; top: 16px; left: 16px; z-index: 5; width: 260px; box-sizing: border-box;
+    padding: 12px 14px; border-radius: 16px; color: #fff;
+    background: rgba(10, 18, 40, .8); border: 1px solid rgba(243,207,107,.4); backdrop-filter: blur(8px);
+  }
+  #lettore .brano { font-size: 14px; color: #f3cf6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #lettore .stato { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 2px; min-height: 14px; }
+  #lettore .tasti { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  #lettore .tasti button { padding: 4px 10px; font-size: 14px; }
+  #lettore #lPlay { font-size: 16px; padding: 4px 14px; }
+  #lettore input[type=range] { width: 100%; accent-color: #f3cf6b; margin: 8px 0 0; }
+  #lettore #lVolume { width: 70px; margin: 0 0 0 auto; }
+  #lettore .tempi { display: flex; justify-content: space-between; font-size: 11px; color: rgba(255,255,255,.55); }
+  #lettore ol { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  #lettore li { padding: 4px 8px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,.75); }
+  #lettore li:hover { background: rgba(255,255,255,.08); }
+  #lettore li.corrente { color: #f3cf6b; background: rgba(243,207,107,.12); }
+  #lettore li.errore { color: rgba(255,120,120,.7); text-decoration: line-through; }
+  #lettore.chiuso ol, #lettore.chiuso .avanzamento { display: none; }
+
+  @media (max-width: 700px) {
+    #lettore { top: auto; bottom: 108px; left: 12px; right: 12px; width: auto; padding: 8px 12px; }
+    #titolo { top: 10px; }
+    #pannello { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; transform: none; padding: 18px; }
+    #pannello.nascosto { transform: translateY(30px); }
+    #pannello canvas { width: 80px; height: 80px; }
+    #pannello h2 { font-size: 24px; }
+    #sedi { flex-wrap: nowrap; justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div id="titolo">
+  <h1>Buon Natale</h1>
+  <p>Le nostre sedi in tutta Italia · clicca su una pallina</p>
+</div>
+
+<div id="lettore" class="chiuso">
+  <div class="brano" id="lTitolo">🎵 Musica di Natale</div>
+  <div class="stato" id="lStato">Premi ▶ per avviare la musica</div>
+  <div class="tasti">
+    <button id="lPrec" title="Brano precedente">⏮</button>
+    <button id="lPlay" title="Riproduci / Pausa">▶</button>
+    <button id="lSucc" title="Brano successivo">⏭</button>
+    <button id="lMuto" title="Audio on/off">🔊</button>
+    <input type="range" id="lVolume" min="0" max="1" step="0.01" value="0.6" title="Volume">
+    <button id="lLista" title="Mostra la playlist">☰</button>
+  </div>
+  <div class="avanzamento">
+    <input type="range" id="lPosizione" min="0" max="1000" value="0">
+    <div class="tempi"><span id="lAttuale">0:00</span><span id="lDurata">0:00</span></div>
+  </div>
+  <ol id="lBrani"></ol>
+</div>
+
+<div id="sedi"></div>
+<div id="controlli">
+  <button id="btnRotazione">⏸ Pausa rotazione</button>
+  <button id="btnVelocita">Velocità: normale</button>
+  <button id="btnNeve">❄ Neve: sì</button>
+</div>
+
+<aside id="pannello" class="nascosto">
+  <button id="chiudi" aria-label="Chiudi">×</button>
+  <canvas id="iconaPannello" width="260" height="260"></canvas>
+  <h2 id="nomeCitta"></h2>
+  <div class="simbolo" id="nomeSimbolo"></div>
+  <div class="riga"><span class="etichetta">Indirizzo</span><span class="valore" id="indirizzo"></span></div>
+  <div class="riga"><span class="etichetta">Telefono</span><span class="valore" id="telefono"></span></div>
+  <a id="mappa" target="_blank" rel="noopener">📍 Apri in Google Maps</a>
+</aside>
+
+<script>
+// =====================================================================
+//  PLAYLIST — i file mp3 vanno nella stessa cartella di questo HTML
+//  (puoi cambiare i titoli mostrati a schermo)
+// =====================================================================
+const PLAYLIST = [
+  { file: 'xmas1.mp3', titolo: 'Brano 1' },
+  { file: 'xmas2.mp3', titolo: 'Brano 2' },
+  { file: 'xmas3.mp3', titolo: 'Brano 3' },
+  { file: 'xmas4.mp3', titolo: 'Brano 4' },
+];
+
+(() => {
+  const audio = new Audio();
+  audio.preload = 'auto';
+  audio.volume = 0.6;
+  const $ = id => document.getElementById(id);
+  const el = {
+    lettore: $('lettore'), titolo: $('lTitolo'), stato: $('lStato'), play: $('lPlay'),
+    prec: $('lPrec'), succ: $('lSucc'), muto: $('lMuto'), volume: $('lVolume'),
+    lista: $('lLista'), posizione: $('lPosizione'), attuale: $('lAttuale'), durata: $('lDurata'), brani: $('lBrani')
+  };
+  let indice = 0, avviato = false, errori = new Set(), trascinando = false;
+
+  const formatta = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+
+  const voci = PLAYLIST.map((b, i) => {
+    const li = document.createElement('li');
+    li.textContent = (i + 1) + '. ' + b.titolo;
+    li.onclick = () => { carica(i); riproduci(); };
+    el.brani.appendChild(li);
+    return li;
+  });
+
+  function aggiornaLista() {
+    voci.forEach((li, i) => {
+      li.classList.toggle('corrente', i === indice);
+      li.classList.toggle('errore', errori.has(i));
+    });
+  }
+
+  function carica(i) {
+    indice = (i + PLAYLIST.length) % PLAYLIST.length;
+    audio.src = PLAYLIST[indice].file;
+    el.titolo.textContent = '🎵 ' + PLAYLIST[indice].titolo;
+    el.posizione.value = 0; el.attuale.textContent = '0:00'; el.durata.textContent = '0:00';
+    aggiornaLista();
+  }
+
+  function riproduci() {
+    avviato = true;
+    audio.play().then(() => {
+      el.stato.textContent = `Brano ${indice + 1} di ${PLAYLIST.length}`;
+    }).catch(err => {
+      if (err.name === 'NotAllowedError') el.stato.textContent = 'Premi ▶ per avviare la musica';
+    });
+  }
+
+  function successivo(dir = 1) {
+    if (errori.size >= PLAYLIST.length) {
+      el.stato.textContent = 'Nessun file audio trovato nella cartella';
+      el.play.textContent = '▶';
+      return;
+    }
+    let i = indice;
+    do { i = (i + dir + PLAYLIST.length) % PLAYLIST.length; } while (errori.has(i));
+    carica(i);
+    if (avviato) riproduci();
+  }
+
+  audio.addEventListener('play', () => { el.play.textContent = '⏸'; });
+  audio.addEventListener('pause', () => { el.play.textContent = '▶'; });
+  audio.addEventListener('ended', () => successivo(1));       // passa al brano seguente, poi ricomincia
+  audio.addEventListener('loadedmetadata', () => { el.durata.textContent = formatta(audio.duration); });
+  audio.addEventListener('timeupdate', () => {
+    if (trascinando || !audio.duration) return;
+    el.posizione.value = (audio.currentTime / audio.duration) * 1000;
+    el.attuale.textContent = formatta(audio.currentTime);
+  });
+  audio.addEventListener('error', () => {
+    errori.add(indice); aggiornaLista();
+    el.stato.textContent = `File non trovato: ${PLAYLIST[indice].file}`;
+    setTimeout(() => successivo(1), 1200);
+  });
+
+  el.play.onclick = () => audio.paused ? riproduci() : audio.pause();
+  el.prec.onclick = () => {
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    successivo(-1);
+  };
+  el.succ.onclick = () => successivo(1);
+  el.volume.oninput = () => { audio.volume = +el.volume.value; audio.muted = false; el.muto.textContent = '🔊'; };
+  el.muto.onclick = () => { audio.muted = !audio.muted; el.muto.textContent = audio.muted ? '🔇' : '🔊'; };
+  el.lista.onclick = () => el.lettore.classList.toggle('chiuso');
+  el.posizione.addEventListener('input', () => {
+    trascinando = true;
+    if (audio.duration) el.attuale.textContent = formatta(el.posizione.value / 1000 * audio.duration);
+  });
+  el.posizione.addEventListener('change', () => {
+    if (audio.duration) audio.currentTime = el.posizione.value / 1000 * audio.duration;
+    trascinando = false;
+  });
+
+  carica(0);
+  // I browser bloccano l'audio automatico: parte al primo clic o tocco sulla pagina
+  const primoGesto = e => {
+    if (!avviato && !el.lettore.contains(e.target)) riproduci();
+    if (avviato) removeEventListener('pointerdown', primoGesto);
+  };
+  addEventListener('pointerdown', primoGesto);
+})();
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// =====================================================================
+//  DATI DELLE SEDI — inserisci qui indirizzo e telefono di ogni sede
+// =====================================================================
+const SEDI = [
+  { citta: 'Roma',      simbolo: 'roma',      nomeSimbolo: 'Colosseo',                   indirizzo: '', telefono: '' },
+  { citta: 'Napoli',    simbolo: 'napoli',    nomeSimbolo: 'Vesuvio',                    indirizzo: '', telefono: '' },
+  { citta: 'Milano',    simbolo: 'milano',    nomeSimbolo: 'Duomo',                      indirizzo: '', telefono: '' },
+  { citta: 'Firenze',   simbolo: 'firenze',   nomeSimbolo: 'Cupola del Brunelleschi',    indirizzo: '', telefono: '' },
+  { citta: 'Venezia',   simbolo: 'venezia',   nomeSimbolo: 'Gondola',                    indirizzo: '', telefono: '' },
+  { citta: 'Bari',      simbolo: 'bari',      nomeSimbolo: 'Basilica di San Nicola',     indirizzo: '', telefono: '' },
+  { citta: 'Verona',    simbolo: 'verona',    nomeSimbolo: 'Arena',                      indirizzo: '', telefono: '' },
+  { citta: 'Torino',    simbolo: 'torino',    nomeSimbolo: 'Mole Antonelliana',          indirizzo: '', telefono: '' },
+  { citta: 'Catania',   simbolo: 'catania',   nomeSimbolo: "Fontana dell'Elefante",      indirizzo: '', telefono: '' },
+  { citta: 'Bergamo',   simbolo: 'bergamo',   nomeSimbolo: 'Città Alta',                 indirizzo: '', telefono: '' },
+  { citta: 'Palermo',   simbolo: 'palermo',   nomeSimbolo: 'Teatro Massimo',             indirizzo: '', telefono: '' },
+  { citta: 'Salerno',   simbolo: 'salerno',   nomeSimbolo: 'Castello di Arechi',         indirizzo: '', telefono: '' },
+  { citta: 'Cagliari',  simbolo: 'cagliari',  nomeSimbolo: 'Bastione di Saint Remy',     indirizzo: '', telefono: '' },
+  { citta: 'Benevento', simbolo: 'benevento', nomeSimbolo: 'Arco di Traiano',            indirizzo: '', telefono: '' },
+];
+
+const ORO = '#f3cf6b';
+const COLORI_PALLINE = ['#9b1c24', '#1d3f8a', '#1e6b45', '#5b2a86', '#8a1c5c', '#0f5c6e', '#7a3b12'];
+
+// =====================================================================
+//  SIMBOLI DELLE CITTÀ (disegnati in un riquadro 100×100 centrato)
+// =====================================================================
+// ICONE-INIZIO
+function disegnaSimbolo(ctx, chiave, fg, bg, cx, cy, size) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(size / 100, size / 100);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  const F = () => { ctx.fillStyle = fg; ctx.strokeStyle = fg; };
+  const B = () => { ctx.fillStyle = bg; ctx.strokeStyle = bg; };
+  const rett = (x, y, w, h) => ctx.fillRect(x, y, w, h);
+  const poli = pts => { ctx.beginPath(); ctx.moveTo(...pts[0]); pts.slice(1).forEach(p => ctx.lineTo(...p)); ctx.closePath(); ctx.fill(); };
+  const cerchio = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  const cerchioV = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
+  const ellisse = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+  const ellisseV = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke(); };
+  const arco = (x, y, w, h) => {
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2);
+    ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
+  };
+  const onde = (y, x0 = -46, x1 = 46) => {
+    ctx.beginPath(); ctx.moveTo(x0, y);
+    for (let x = x0; x < x1; x += 12) ctx.quadraticCurveTo(x + 3, y - 4, x + 6, y), ctx.quadraticCurveTo(x + 9, y + 4, x + 12, y);
+    ctx.stroke();
+  };
+
+  switch (chiave) {
+    case 'roma': { // Colosseo
+      F(); poli([[-48, 40], [-48, -30], [12, -36], [48, -22], [48, 40]]);
+      B();
+      for (let r = 0; r < 3; r++) {
+        rett(-48, -19 + r * 20, 96, 2);
+        for (let i = 0; i < 8; i++) arco(-44.5 + i * 11.6, -14 + r * 20, 7, 13);
+      }
+      break;
+    }
+    case 'napoli': { // Vesuvio fumante sul golfo
+      F(); ctx.beginPath(); ctx.moveTo(-50, 30); ctx.quadraticCurveTo(-28, 0, -12, -14);
+      ctx.lineTo(-4, -10); ctx.lineTo(4, -14); ctx.lineTo(12, -12); ctx.quadraticCurveTo(28, 0, 50, 30); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 3.5; cerchioV(2, -24, 5); cerchioV(10, -34, 7); cerchioV(21, -45, 8);
+      ctx.lineWidth = 3; onde(35); onde(42, -40, 40);
+      break;
+    }
+    case 'milano': { // Duomo
+      F(); rett(-40, -5, 80, 45); poli([[-40, -5], [0, -24], [40, -5]]);
+      for (const x of [-38, -24, 24, 38]) { rett(x - 2, -30, 4, 28); poli([[x - 3, -30], [x, -39], [x + 3, -30]]); }
+      for (const x of [-12, 12]) { rett(x - 1.5, -26, 3, 14); poli([[x - 2.5, -26], [x, -33], [x + 2.5, -26]]); }
+      rett(-2.5, -46, 5, 26); poli([[-3.5, -46], [0, -54], [3.5, -46]]); cerchio(0, -56, 2.5);
+      B(); arco(-7, 14, 14, 26); arco(-28, 20, 9, 20); arco(19, 20, 9, 20); cerchio(0, 2, 4.5);
+      for (const x of [-30, -20, 16, 26]) arco(x, 2, 4, 9);
+      break;
+    }
+    case 'firenze': { // Cupola del Brunelleschi
+      F(); rett(-32, 8, 64, 32);
+      ctx.beginPath(); ctx.moveTo(-32, 10); ctx.quadraticCurveTo(-30, -28, 0, -34); ctx.quadraticCurveTo(30, -28, 32, 10); ctx.closePath(); ctx.fill();
+      rett(-5, -46, 10, 13); poli([[-6.5, -46], [0, -54], [6.5, -46]]); cerchio(0, -56, 2.5);
+      B(); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, -33); ctx.quadraticCurveTo(-14, -22, -17, 8);
+      ctx.moveTo(0, -33); ctx.quadraticCurveTo(14, -22, 17, 8); ctx.moveTo(0, -33); ctx.lineTo(0, 8); ctx.stroke();
+      rett(-34, 8, 68, 2.5);
+      cerchio(-20, 22, 4); cerchio(0, 22, 4); cerchio(20, 22, 4);
+      rett(-3, -43, 2, 7); rett(1, -43, 2, 7);
+      break;
+    }
+    case 'venezia': { // Gondola con gondoliere
+      F(); ctx.beginPath(); ctx.moveTo(-48, 6); ctx.quadraticCurveTo(0, 42, 48, 4); ctx.quadraticCurveTo(0, 30, -48, 6); ctx.fill();
+      rett(43, -12, 4, 17); for (let k = 0; k < 4; k++) rett(37, -9 + k * 4, 7, 2);
+      poli([[43, -12], [49, -16], [47, -10]]);
+      rett(-31, -12, 7, 24); cerchio(-27.5, -17, 4.2); rett(-33, -22, 11, 2.5); rett(-30.5, -25, 6, 3);
+      ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-23, -6); ctx.lineTo(-4, 30); ctx.stroke();
+      ctx.lineWidth = 3; onde(34); onde(41, -38, 38);
+      // luna
+      ctx.beginPath(); ctx.arc(24, -30, 10, 0, Math.PI * 2); ctx.fill();
+      B(); cerchio(29, -33, 9);
+      break;
+    }
+    case 'bari': { // Basilica di San Nicola
+      F(); rett(-46, -22, 12, 62); rett(34, -22, 12, 62);
+      poli([[-47, -22], [-40, -32], [-33, -22]]); poli([[33, -22], [40, -32], [47, -22]]);
+      rett(-34, -8, 68, 48); poli([[-37, -8], [0, -30], [37, -8]]);
+      B(); cerchio(0, -9, 7); arco(-8, 15, 16, 25); arco(-27, 19, 9, 16); arco(18, 19, 9, 16);
+      arco(-42, -14, 4, 9); arco(38, -14, 4, 9); arco(-42, 4, 4, 9); arco(38, 4, 4, 9);
+      F(); cerchio(0, -9, 2.5);
+      break;
+    }
+    case 'verona': { // Arena con l'"Ala"
+      F(); poli([[-42, 6], [-42, -28], [-29, -28], [-29, 4]]);
+      ellisse(0, 10, 48, 30);
+      B(); ellisse(0, 2, 34, 16);
+      F(); ctx.lineWidth = 1.6; ellisseV(0, 2, 26, 11.5); ellisseV(0, 2, 18, 7.5); ellisse(0, 2, 9, 3.5);
+      B(); for (let i = -2; i <= 2; i++) arco(i * 10 - 3, 23, 6, 11);
+      arco(-38.5, -23, 6, 9); arco(-38.5, -10, 6, 9);
+      break;
+    }
+    case 'torino': { // Mole Antonelliana
+      F(); rett(-22, 18, 44, 22);
+      ctx.beginPath(); ctx.moveTo(-20, 18); ctx.quadraticCurveTo(-14, -6, -5, -16); ctx.lineTo(5, -16); ctx.quadraticCurveTo(14, -6, 20, 18); ctx.closePath(); ctx.fill();
+      rett(-6.5, -27, 13, 11); poli([[-4, -27], [0, -57], [4, -27]]); cerchio(0, -59, 2.2);
+      B(); for (let i = 0; i < 5; i++) rett(-18 + i * 8, 24, 4, 10);
+      rett(-24, 16, 48, 2); rett(-4, -24, 2, 6); rett(2, -24, 2, 6);
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, 16);
+      ctx.moveTo(-6, -14); ctx.quadraticCurveTo(-10, 2, -12, 16); ctx.moveTo(6, -14); ctx.quadraticCurveTo(10, 2, 12, 16); ctx.stroke();
+      break;
+    }
+    case 'catania': { // u Liotru, l'elefante con l'obelisco
+      F(); rett(-32, 36, 64, 5); rett(-26, 31, 52, 5);
+      ellisse(4, 15, 22, 11);
+      for (const x of [-13, -4, 8, 17]) rett(x, 18, 6, 13);
+      cerchio(-18, 8, 9.5);
+      ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(-25, 10); ctx.quadraticCurveTo(-33, 22, -27, 30); ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(25, 12); ctx.lineTo(29, 22); ctx.stroke();
+      poli([[0, 6], [2, -42], [6, -42], [8, 6]]); poli([[2, -42], [4, -50], [6, -42]]); cerchio(4, -53, 2.5);
+      B(); ctx.lineWidth = 1.8; ellisseV(-13, 8, 4.5, 7); cerchio(-21, 5, 1.4);
+      ctx.beginPath(); ctx.moveTo(-23, 14); ctx.lineTo(-30, 17); ctx.stroke();
+      rett(2.5, -32, 3, 1.5); rett(2, -20, 4, 1.5); rett(1.5, -8, 5, 1.5);
+      break;
+    }
+    case 'bergamo': { // Città Alta sulle Mura
+      F(); ctx.beginPath(); ctx.moveTo(-50, 40); ctx.quadraticCurveTo(0, -4, 50, 40); ctx.closePath(); ctx.fill();
+      rett(-38, 14, 76, 12); rett(-30, -2, 60, 18);
+      rett(-12, -40, 10, 40); poli([[-13.5, -40], [-7, -48], [-0.5, -40]]);
+      rett(-27, -16, 7, 16); poli([[-28, -16], [-23.5, -22], [-19, -16]]);
+      ctx.beginPath(); ctx.moveTo(4, 0); ctx.arc(15, 0, 11, Math.PI, 0); ctx.closePath(); ctx.fill();
+      rett(13, -17, 4, 7); poli([[12, -17], [15, -23], [18, -17]]);
+      B(); for (let i = 0; i < 9; i++) rett(-36 + i * 8.5, 14, 4, 3);
+      cerchio(-7, -28, 2.8); rett(-8.5, -20, 3, 7); arco(-20, 6, 6, 8); arco(-2, 6, 6, 8); arco(18, 6, 6, 8);
+      rett(-50, 26, 100, 1.8);
+      break;
+    }
+    case 'palermo': { // Teatro Massimo
+      F(); ctx.beginPath(); ctx.arc(0, -4, 26, Math.PI, 0); ctx.closePath(); ctx.fill();
+      rett(-4, -37, 8, 8); poli([[-5.5, -37], [0, -45], [5.5, -37]]);
+      poli([[-40, -4], [0, -21], [40, -4]]); rett(-38, -4, 76, 6);
+      for (let i = 0; i < 6; i++) rett(-32 + i * 12.4, 2, 4, 28);
+      rett(-42, 30, 84, 5); rett(-46, 35, 92, 5);
+      B(); poli([[-29, -6], [0, -17], [29, -6]]); rett(-40, 2, 80, 1.5);
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-18, -27); ctx.quadraticCurveTo(-10, -16, -8, -21);
+      ctx.moveTo(18, -27); ctx.quadraticCurveTo(10, -16, 8, -21); ctx.stroke();
+      break;
+    }
+    case 'salerno': { // Castello di Arechi sul golfo
+      F(); ctx.beginPath(); ctx.moveTo(-50, 30); ctx.lineTo(-50, 22); ctx.quadraticCurveTo(-10, -6, 30, 4);
+      ctx.quadraticCurveTo(44, 10, 50, 22); ctx.lineTo(50, 30); ctx.closePath(); ctx.fill();
+      rett(-28, -12, 40, 17); for (let i = 0; i < 5; i++) rett(-28 + i * 8, -17, 4, 5);
+      rett(8, -30, 15, 35); for (let i = 0; i < 3; i++) rett(8 + i * 5.5, -35, 3.5, 5);
+      ctx.lineWidth = 3; onde(35); onde(42, -38, 38);
+      B(); arco(12.5, -23, 6, 9); arco(-17, -5, 6, 9); arco(-3, -5, 6, 9);
+      break;
+    }
+    case 'cagliari': { // Bastione di Saint Remy
+      F(); rett(-46, -6, 92, 46); rett(-46, -10, 92, 3);
+      for (let i = 0; i < 16; i++) rett(-45.5 + i * 6, -16, 2, 6);
+      rett(-46, -18.5, 92, 2.5);
+      rett(29, -44, 2, 27); poli([[31, -44], [45, -40], [31, -36]]);
+      B(); arco(-13, 4, 26, 36); arco(-39, 12, 14, 28); arco(25, 12, 14, 28);
+      rett(-46, -1, 92, 1.5);
+      F(); rett(-13, 34, 26, 3); rett(-10, 28, 20, 3); rett(-7, 22, 14, 3);
+      break;
+    }
+    case 'benevento': { // Arco di Traiano
+      F(); rett(-32, -35, 64, 17); rett(-40, -20, 80, 4); rett(-36, -16, 72, 56); rett(-40, 36, 80, 4);
+      B(); arco(-13, 6, 26, 34);
+      for (const x of [-31, -24, 22, 29]) rett(x, -14, 1.8, 50);
+      ctx.lineWidth = 1.5; ctx.strokeRect(-24, -32, 48, 11);
+      rett(-19, -28.5, 38, 1.2); rett(-15, -25, 30, 1.2);
+      ctx.strokeRect(-11, -12, 22, 13);
+      ctx.strokeRect(-20, -12, 6, 50); ctx.strokeRect(14, -12, 6, 50);
+      break;
+    }
+  }
+  ctx.restore();
+}
+// ICONE-FINE
+
+// Texture della pallina (mappa equirettangolare: il centro guarda verso l'esterno)
+function creaTexturePallina(sede, colore) {
+  const W = 2048, H = 1024;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = colore; g.fillRect(0, 0, W, H);
+  // fasce decorative dorate
+  g.fillStyle = ORO;
+  g.fillRect(0, 118, W, 10); g.fillRect(0, 140, W, 4);
+  g.fillRect(0, 880, W, 4); g.fillRect(0, 896, W, 10);
+  // stelline sul retro
+  for (let i = 0; i < 40; i++) {
+    const x = Math.random() * W, y = 180 + Math.random() * 660;
+    if (Math.abs(x - W / 2) < 420) continue;
+    g.globalAlpha = 0.5; g.beginPath(); g.arc(x, y, 4 + Math.random() * 6, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  // simbolo della città
+  disegnaSimbolo(g, sede.simbolo, ORO, colore, W / 2, 385, 380);
+  // nome della città
+  let dim = 150;
+  g.font = `bold ${dim}px Georgia, serif`;
+  const testo = sede.citta.toUpperCase();
+  while (g.measureText(testo).width > 500 && dim > 60) { dim -= 4; g.font = `bold ${dim}px Georgia, serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(testo, W / 2, 730);
+  g.fillStyle = '#ffffff'; g.fillText(testo, W / 2, 730);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// ---------- Scena, camera, renderer ----------
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x050b1a);
+scena.fog = new THREE.Fog(0x050b1a, 16, 34);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+const POS_INIZIALE = new THREE.Vector3(0, 4.5, 12.5);
+const TARGET_INIZIALE = new THREE.Vector3(0, 3.4, 0);
+camera.position.copy(POS_INIZIALE);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.domElement.id = 'scena';
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const controlli = new OrbitControls(camera, renderer.domElement);
+controlli.target.copy(TARGET_INIZIALE);
+controlli.enableDamping = true;
+controlli.minDistance = 1.2;
+controlli.maxDistance = 22;
+controlli.maxPolarAngle = Math.PI / 2 - 0.05;
+
+// ---------- Luci ----------
+scena.add(new THREE.AmbientLight(0x8090c0, 0.75));
+const lunare = new THREE.DirectionalLight(0xdfe8ff, 1.1);
+lunare.position.set(5, 10, 8);
+lunare.castShadow = true;
+lunare.shadow.mapSize.set(1024, 1024);
+Object.assign(lunare.shadow.camera, { left: -8, right: 8, top: 10, bottom: -4 });
+scena.add(lunare);
+const frontale = new THREE.DirectionalLight(0xffffff, 0.6);
+camera.add(frontale); scena.add(camera); // luce che segue la camera: le scritte restano leggibili
+const calda = new THREE.PointLight(0xffaa55, 2, 12);
+calda.position.set(-3, 2, 4);
+scena.add(calda);
+
+// ---------- Terreno ----------
+const terreno = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ color: 0xe8f0ff, roughness: 0.95 }));
+terreno.rotation.x = -Math.PI / 2;
+terreno.receiveShadow = true;
+scena.add(terreno);
+
+// ---------- Albero ----------
+const albero = new THREE.Group();
+scena.add(albero);
+
+const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0x5a3519, roughness: 0.9 }));
+tronco.position.y = 0.6; tronco.castShadow = true;
+albero.add(tronco);
+
+const strati = [
+  { r: 2.8, h: 2.6, y: 2.2 },
+  { r: 2.3, h: 2.3, y: 3.4 },
+  { r: 1.8, h: 2.0, y: 4.5 },
+  { r: 1.3, h: 1.7, y: 5.5 },
+  { r: 0.8, h: 1.3, y: 6.4 },
+];
+const matVerde = new THREE.MeshStandardMaterial({ color: 0x1f6b3a, roughness: 0.8, flatShading: true });
+strati.forEach(s => {
+  const cono = new THREE.Mesh(new THREE.ConeGeometry(s.r, s.h, 28, 4), matVerde);
+  const pos = cono.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < s.h / 2 - 0.01) {
+      const k = 1 + (Math.random() - 0.5) * 0.08;
+      pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
+    }
+  }
+  cono.geometry.computeVertexNormals();
+  cono.position.y = s.y;
+  cono.castShadow = true; cono.receiveShadow = true;
+  albero.add(cono);
+});
+
+// ---------- Palline-città ----------
+const palline = [];
+const matOro = new THREE.MeshStandardMaterial({ color: 0xd9b24c, metalness: 0.9, roughness: 0.25 });
+const perStrato = [4, 4, 3, 2, 1];            // 14 palline distribuite dal basso verso l'alto
+let indiceSede = 0;
+perStrato.forEach((quante, iStrato) => {
+  const s = strati[iStrato];
+  const R = iStrato >= 3 ? 0.3 : 0.36;
+  for (let k = 0; k < quante; k++) {
+    const sede = SEDI[indiceSede];
+    const colore = COLORI_PALLINE[indiceSede % COLORI_PALLINE.length];
+    const ang = (k / quante) * Math.PI * 2 + iStrato * 0.8 + 0.3;
+    const t = 0.16;
+    const raggio = s.r * (1 - t) + R * 0.55;
+    const y = s.y - s.h / 2 + t * s.h - 0.05;
+
+    const tex = creaTexturePallina(sede, colore);
+    tex.anisotropy = maxAniso;
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, metalness: 0.25, roughness: 0.35,
+      emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.28
+    });
+    const pallina = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40), mat);
+    pallina.position.set(Math.cos(ang) * raggio, y, Math.sin(ang) * raggio);
+    pallina.rotation.y = -ang;               // il simbolo guarda verso l'esterno
+    pallina.castShadow = true;
+    pallina.userData = { sede, colore };
+
+    // cappuccio dorato e gancio
+    const cappuccio = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.26, R * 0.22, 16), matOro);
+    cappuccio.position.y = R * 0.98;
+    const gancio = new THREE.Mesh(new THREE.TorusGeometry(R * 0.1, R * 0.025, 8, 16), matOro);
+    gancio.position.y = R * 1.17;
+    pallina.add(cappuccio, gancio);
+
+    albero.add(pallina);
+    palline.push(pallina);
+    indiceSede++;
+  }
+});
+
+// ---------- Lucine a spirale ----------
+const lucine = [];
+const geoLuce = new THREE.SphereGeometry(0.05, 10, 10);
+const coloriLuci = [0xfff3b0, 0xff4d4d, 0x4dd2ff, 0x7dff7a, 0xffb347];
+const totale = 140;
+for (let i = 0; i < totale; i++) {
+  const p = i / totale;
+  const raggio = 2.75 * (1 - p) + 0.15;
+  const ang = p * 6 * Math.PI * 2;
+  const colore = coloriLuci[i % coloriLuci.length];
+  const luce = new THREE.Mesh(geoLuce, new THREE.MeshStandardMaterial({ color: colore, emissive: colore, emissiveIntensity: 1.5 }));
+  luce.position.set(Math.cos(ang) * raggio, 1.1 + p * 5.9, Math.sin(ang) * raggio);
+  luce.userData = { fase: Math.random() * Math.PI * 2, velocita: 2 + Math.random() * 3 };
+  albero.add(luce);
+  lucine.push(luce);
+}
+
+// ---------- Stella ----------
+function creaStella(punte = 5, rEst = 0.55, rInt = 0.23) {
+  const forma = new THREE.Shape();
+  for (let i = 0; i < punte * 2; i++) {
+    const r = i % 2 === 0 ? rEst : rInt;
+    const a = (i / (punte * 2)) * Math.PI * 2 + Math.PI / 2;
+    i === 0 ? forma.moveTo(Math.cos(a) * r, Math.sin(a) * r) : forma.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  forma.closePath();
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3 });
+  geo.center();
+  return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb800, emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.3 }));
+}
+const stella = creaStella();
+stella.position.y = 7.45;
+albero.add(stella);
+const luceStella = new THREE.PointLight(0xffd27a, 3, 6);
+luceStella.position.y = 7.45;
+albero.add(luceStella);
+const alone = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,220,120,0.9)'); grad.addColorStop(1, 'rgba(255,220,120,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })(),
+  blending: THREE.AdditiveBlending, depthWrite: false
+}));
+alone.scale.set(2.4, 2.4, 1); alone.position.y = 7.45;
+albero.add(alone);
+
+// ---------- Regali ----------
+function creaRegalo(colore, nastro, d, x, z, rot) {
+  const g = new THREE.Group();
+  const scatola = new THREE.Mesh(new THREE.BoxGeometry(d.x, d.y, d.z), new THREE.MeshStandardMaterial({ color: colore, roughness: 0.5 }));
+  scatola.castShadow = true; scatola.receiveShadow = true;
+  const matN = new THREE.MeshStandardMaterial({ color: nastro, metalness: 0.4, roughness: 0.3 });
+  const n1 = new THREE.Mesh(new THREE.BoxGeometry(d.x + 0.02, d.y + 0.02, 0.1), matN);
+  const n2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, d.y + 0.02, d.z + 0.02), matN);
+  const fiocco = new THREE.Mesh(new THREE.TorusKnotGeometry(0.09, 0.03, 40, 8, 2, 3), matN);
+  fiocco.position.y = d.y / 2 + 0.08;
+  g.add(scatola, n1, n2, fiocco);
+  g.position.set(x, d.y / 2, z); g.rotation.y = rot;
+  return g;
+}
+albero.add(creaRegalo(0xc1121f, 0xf4d35e, { x: 0.9, y: 0.7, z: 0.9 }, 1.9, 1.2, 0.4));
+albero.add(creaRegalo(0x1d4e89, 0xffffff, { x: 0.7, y: 0.5, z: 0.7 }, -1.7, 1.5, -0.3));
+albero.add(creaRegalo(0x2d6a4f, 0xe63946, { x: 1.0, y: 0.55, z: 0.6 }, 0.3, 2.3, 0.1));
+albero.add(creaRegalo(0x7b2cbf, 0xffd166, { x: 0.6, y: 0.8, z: 0.6 }, -1.2, -1.8, 0.8));
+albero.add(creaRegalo(0xf77f00, 0x003049, { x: 0.8, y: 0.45, z: 0.8 }, 2.0, -1.3, -0.5));
+
+// ---------- Neve ----------
+const numFiocchi = 1500;
+const posNeve = new Float32Array(numFiocchi * 3);
+const velNeve = new Float32Array(numFiocchi);
+for (let i = 0; i < numFiocchi; i++) {
+  posNeve[i * 3] = (Math.random() - 0.5) * 30;
+  posNeve[i * 3 + 1] = Math.random() * 16;
+  posNeve[i * 3 + 2] = (Math.random() - 0.5) * 30;
+  velNeve[i] = 0.01 + Math.random() * 0.025;
+}
+const geoNeve = new THREE.BufferGeometry();
+geoNeve.setAttribute('position', new THREE.BufferAttribute(posNeve, 3));
+const texFiocco = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+})();
+const neve = new THREE.Points(geoNeve, new THREE.PointsMaterial({ size: 0.15, map: texFiocco, transparent: true, depthWrite: false, opacity: 0.9 }));
+scena.add(neve);
+
+// ---------- Interfaccia ----------
+let rotazioneAttiva = true;
+const velocita = [{ nome: 'lenta', v: 0.15 }, { nome: 'normale', v: 0.35 }, { nome: 'veloce', v: 0.9 }];
+let idxVel = 1;
+const btnRot = document.getElementById('btnRotazione');
+function impostaRotazione(attiva) {
+  rotazioneAttiva = attiva;
+  btnRot.textContent = attiva ? '⏸ Pausa rotazione' : '▶ Riprendi rotazione';
+}
+btnRot.onclick = () => impostaRotazione(!rotazioneAttiva);
+document.getElementById('btnVelocita').onclick = e => {
+  idxVel = (idxVel + 1) % velocita.length;
+  e.target.textContent = 'Velocità: ' + velocita[idxVel].nome;
+};
+document.getElementById('btnNeve').onclick = e => {
+  neve.visible = !neve.visible;
+  e.target.textContent = '❄ Neve: ' + (neve.visible ? 'sì' : 'no');
+};
+
+// Pulsanti rapidi delle sedi
+const barraSedi = document.getElementById('sedi');
+const pulsantiSedi = palline.map(p => {
+  const b = document.createElement('button');
+  b.textContent = p.userData.sede.citta;
+  b.onclick = () => seleziona(p);
+  barraSedi.appendChild(b);
+  return b;
+});
+
+// Pannello informazioni
+const pannello = document.getElementById('pannello');
+const ctxIcona = document.getElementById('iconaPannello').getContext('2d');
+let selezionata = null;
+let rotazionePrima = true;
+let volo = null;
+
+function volaA(pos, target) {
+  volo = { pi: camera.position.clone(), pf: pos, ti: controlli.target.clone(), tf: target, t: 0 };
+}
+
+function seleziona(pallina) {
+  if (!selezionata) rotazionePrima = rotazioneAttiva;
+  if (selezionata) selezionata.material.emissiveIntensity = 0.28;
+  selezionata = pallina;
+  pallina.material.emissiveIntensity = 0.45;
+  impostaRotazione(false);
+
+  const P = pallina.getWorldPosition(new THREE.Vector3());
+  const fuori = new THREE.Vector3(P.x, 0, P.z).normalize();
+  volaA(P.clone().addScaledVector(fuori, 1.9).add(new THREE.Vector3(0, 0.25, 0)), P);
+
+  const { sede, colore } = pallina.userData;
+  ctxIcona.clearRect(0, 0, 260, 260);
+  ctxIcona.fillStyle = colore;
+  ctxIcona.beginPath(); ctxIcona.arc(130, 130, 126, 0, Math.PI * 2); ctxIcona.fill();
+  ctxIcona.strokeStyle = ORO; ctxIcona.lineWidth = 5; ctxIcona.stroke();
+  disegnaSimbolo(ctxIcona, sede.simbolo, ORO, colore, 130, 136, 170);
+
+  document.getElementById('nomeCitta').textContent = sede.citta;
+  document.getElementById('nomeSimbolo').textContent = sede.nomeSimbolo;
+  const elInd = document.getElementById('indirizzo');
+  const elTel = document.getElementById('telefono');
+  const mappa = document.getElementById('mappa');
+  if (sede.indirizzo) {
+    elInd.textContent = sede.indirizzo; elInd.className = 'valore';
+    mappa.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sede.indirizzo);
+    mappa.style.display = 'inline-block';
+  } else {
+    elInd.textContent = 'Indirizzo da inserire'; elInd.className = 'valore vuoto';
+    mappa.style.display = 'none';
+  }
+  if (sede.telefono) {
+    elTel.innerHTML = '';
+    const a = document.createElement('a');
+    a.href = 'tel:' + sede.telefono.replace(/[^\d+]/g, '');
+    a.textContent = sede.telefono;
+    elTel.appendChild(a); elTel.className = 'valore';
+  } else {
+    elTel.textContent = 'Telefono da inserire'; elTel.className = 'valore vuoto';
+  }
+  pannello.classList.remove('nascosto');
+  pulsantiSedi.forEach((b, i) => b.classList.toggle('attivo', palline[i] === pallina));
+}
+
+function chiudiPannello() {
+  if (!selezionata) return;
+  selezionata.material.emissiveIntensity = 0.28;
+  selezionata = null;
+  pannello.classList.add('nascosto');
+  pulsantiSedi.forEach(b => b.classList.remove('attivo'));
+  volaA(POS_INIZIALE.clone(), TARGET_INIZIALE.clone());
+  impostaRotazione(rotazionePrima);
+}
+document.getElementById('chiudi').onclick = chiudiPannello;
+addEventListener('keydown', e => { if (e.key === 'Escape') chiudiPannello(); });
+
+// Clic e passaggio del mouse sulle palline
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+function pallinaSotto(e) {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(mouse, camera);
+  const hit = raycaster.intersectObjects(palline, false)[0];
+  return hit ? hit.object : null;
+}
+let giu = null;
+renderer.domElement.addEventListener('pointerdown', e => { giu = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!giu || Math.hypot(e.clientX - giu.x, e.clientY - giu.y) > 6) return;
+  const p = pallinaSotto(e);
+  if (p) seleziona(p);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  renderer.domElement.style.cursor = pallinaSotto(e) ? 'pointer' : 'grab';
+});
+controlli.addEventListener('start', () => { volo = null; });
+
+// ---------- Animazione ----------
+const orologio = new THREE.Clock();
+const facilita = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function anima() {
+  requestAnimationFrame(anima);
+  const dt = Math.min(orologio.getDelta(), 0.05);
+  const t = orologio.elapsedTime;
+
+  if (rotazioneAttiva) albero.rotation.y += velocita[idxVel].v * dt;
+
+  if (volo) {
+    volo.t = Math.min(1, volo.t + dt / 1.3);
+    const k = facilita(volo.t);
+    camera.position.lerpVectors(volo.pi, volo.pf, k);
+    controlli.target.lerpVectors(volo.ti, volo.tf, k);
+    if (volo.t >= 1) volo = null;
+  }
+
+  stella.rotation.y = t * 1.2;
+  stella.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+  alone.material.opacity = 0.7 + Math.sin(t * 3) * 0.3;
+  luceStella.intensity = 2.5 + Math.sin(t * 3) * 0.8;
+
+  for (const l of lucine) {
+    const v = Math.sin(t * l.userData.velocita + l.userData.fase);
+    l.material.emissiveIntensity = 0.4 + Math.max(0, v) * 2.2;
+  }
+  if (selezionata) selezionata.material.emissiveIntensity = 0.38 + Math.sin(t * 4) * 0.08;
+
+  if (neve.visible) {
+    const p = geoNeve.attributes.position.array;
+    for (let i = 0; i < numFiocchi; i++) {
+      p[i * 3 + 1] -= velNeve[i] * 60 * dt;
+      p[i * 3] += Math.sin(t + i) * 0.003;
+      if (p[i * 3 + 1] < 0) p[i * 3 + 1] = 16;
+    }
+    geoNeve.attributes.position.needsUpdate = true;
+  }
+
+  controlli.update();
+  renderer.render(scena, camera);
+}
+anima();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
